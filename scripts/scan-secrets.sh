@@ -208,6 +208,24 @@ check "no device serial"          '\bR5[0-9A-Z]{9}\b|\bRF[0-9A-Z]{8}\b'
 # still fails the gate.
 check "no real MAC address"       '\b([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}\b' \
                                   '(AA:BB:CC:DD:EE:FF|aa:bb:cc:dd:ee:ff|XX:XX|00:00:00:00:00:[0-9a-fA-F]{1,2}|((00|11|22|33|44|55|66|77|88|99|[aA][aA]|[bB][bB]|[cC][cC]|[dD][dD]|[eE][eE]|[fF][fF]):){5}(00|11|22|33|44|55|66|77|88|99|[aA][aA]|[bB][bB]|[cC][cC]|[dD][dD]|[eE][eE]|[fF][fF]))'
+# A Windows machine name. PORTED FROM THE PRIVATE COPY 2026-12-07 — this public gate had NO
+# hostname probe at all, while the private one has had one since 2026-09-18, and the asymmetry ran
+# the WRONG WAY: a hostname reaching THIS tree is the unrecoverable direction. The private copy
+# gained it because a real client name shipped under eight green runs and was found by a hand sweep
+# instead of by the gate.
+# Windows generates DESKTOP-/LAPTOP- + 7 and WIN- + 11 characters from a random string, so the
+# discriminator is THE DIGIT: a generated name carries one and ordinary prose compounds
+# (LAPTOP-<WORD>, uppercase in a heading) do not. ⚠ STATED LIMIT, not an oversight: a renamed host
+# whose name is all letters is NOT caught. Requiring a digit is what keeps the probe off our own
+# prose, and a gate that cries wolf gets ignored — worse than a narrow one whose narrowness is
+# written down.
+# The second arm is the PRODUCER shape: nxc/smb banners emit `(name:X)` / `(domain:X)`, which is how
+# the one real leak entered the private tree. It catches the source rather than the symptom.
+# Negative-controlled on THIS corpus 2026-12-07 before adding: both arms return 0 across the
+# tracked and untracked files and all commit headers and messages. Positive-controlled the same
+# day on a TRACKED file — ⛔ an untracked plant proves nothing here, this repository's ignore rules
+# being deny-by-default; see the note under the address probe below.
+check "no Windows machine name"   '\b(DESKTOP|LAPTOP|WIN)-[A-Z0-9]{0,14}[0-9][A-Z0-9]{0,14}\b|\((name|domain):[A-Za-z0-9_-]{3,20}\)'
 # Added 2026-12-07, after an address leaked into a PUBLIC repo's commit HEADERS and BOTH standing
 # instruments missed it. `PRECONDITIONS.md` P-82's four probes are content-scoped and cannot read a
 # commit header at all — measured, 588 ground-truth `%ae`/`%ce` hits against 0 from each. And this
