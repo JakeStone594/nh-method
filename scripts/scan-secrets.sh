@@ -208,6 +208,32 @@ check "no device serial"          '\bR5[0-9A-Z]{9}\b|\bRF[0-9A-Z]{8}\b'
 # still fails the gate.
 check "no real MAC address"       '\b([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}\b' \
                                   '(AA:BB:CC:DD:EE:FF|aa:bb:cc:dd:ee:ff|XX:XX|00:00:00:00:00:[0-9a-fA-F]{1,2}|((00|11|22|33|44|55|66|77|88|99|[aA][aA]|[bB][bB]|[cC][cC]|[dD][dD]|[eE][eE]|[fF][fF]):){5}(00|11|22|33|44|55|66|77|88|99|[aA][aA]|[bB][bB]|[cC][cC]|[dD][dD]|[eE][eE]|[fF][fF]))'
+# Added 2026-12-07, after an address leaked into a PUBLIC repo's commit HEADERS and BOTH standing
+# instruments missed it. `PRECONDITIONS.md` P-82's four probes are content-scoped and cannot read a
+# commit header at all — measured, 588 ground-truth `%ae`/`%ce` hits against 0 from each. And this
+# gate INGESTED the header (`%an <%ae>` in the log format above) while having NO probe that matched
+# an address. The field was read and never checked — the same distinction as `visibility` vs
+# `isPrivate`. ⛔ THIS COPY IS THE PUBLIC REPO'S, so it is the one where the miss would have mattered.
+# THE ALLOW-LIST IS DERIVED FROM MEASUREMENT, NOT GUESSED: the only address-shaped string in THIS
+# repo today is `noreply@anthropic.com` (the Co-Authored-By trailer). The other three exemptions are
+# carried from the private copy so the two gates agree: `android@android.com` (quoted as a known
+# false positive), `example.com` (RFC 2606 documentation) and the forge's non-identifying
+# `users.noreply` author form. The two REAL domains are pinned to their exact local part.
+# ⛔ RESIDUAL HOLE, WRITTEN DOWN: a leak AT one of the two pinned addresses is exempt. A bare
+# `user@host` with no dotted TLD does not match and is not covered.
+# ⛔ AND IF YOU RE-VERIFY THIS PROBE HERE, DO NOT PLANT AN UNTRACKED FILE: this repo's .gitignore is
+# DENY-BY-DEFAULT, so `git ls-files --others --exclude-standard` never lists a new file and the gate
+# never reads it — the planted control passes silently and proves nothing. Measured 2026-12-07: an
+# untracked plant fired 0 here and 1 in the private copy, for exactly that reason. Append to a
+# TRACKED file and revert it; that control fires 1 in both copies.
+# ⛔ THE UPPERCASE-DOMAIN ARM IS A KERBEROS/UPN EXEMPTION, NOT LAZINESS. Measured on first run:
+# the probe fired 5 times on `user@REALM` principals in the adscan tool and its tests
+# (`@NORTH.SEVENKINGDOMS.LOCAL`, `@CORP.EXAMPLE.COM`) — a Kerberos UPN is byte-identical in SHAPE to
+# an address. Realms are conventionally UPPERCASE and mail domains lowercase, so the arm exempts by
+# SHAPE rather than by path: a real address inside `adscan/` still fires, which a PATHSKIP would have
+# blinded. ⛔ RESIDUAL HOLE: an address whose domain is written in all caps is exempt.
+check "no personal e-mail address" '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' \
+                                  '(^noreply@anthropic\.com$|^android@android\.com$|@example\.com$|@users\.noreply\.github\.com$|@[A-Z0-9.-]{2,}$)'
 check "no private IPv4"           '\b(10\.[0-9]+\.[0-9]+\.[0-9]+|192\.168\.[0-9]+\.[0-9]+|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]+\.[0-9]+)\b' \
                                   '(10\.0\.0\.(1|10|250)|172\.31\.0\.|192\.168\.(0|1)\.(0|1)|10\.10\.10\.)'
 check "no credential literal"     '(psk|passphrase|password|api[_-]?key|token)[[:space:]]*=[[:space:]]*["'"'"']?[A-Za-z0-9/+._-]{8,}' \
